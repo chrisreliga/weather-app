@@ -1,20 +1,19 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useFonts, Nunito_800ExtraBold } from "@expo-google-fonts/nunito";
+import AppNavigator from "./src/navigation/AppNavigator";
+
+// QueryClient is the engine that manages fetching, caching, and re-fetching.
+// We create one instance here and share it with the whole app via QueryClientProvider.
+const queryClient = new QueryClient();
 
 export default function App() {
+  const [fontsLoaded] = useFonts({ Nunito_800ExtraBold });
+
+  if (!fontsLoaded) return null;
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <QueryClientProvider client={queryClient}>
+      <AppNavigator />
+    </QueryClientProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
