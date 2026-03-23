@@ -5,6 +5,7 @@ import {
   PanResponder,
   StyleSheet,
   LayoutChangeEvent,
+  DimensionValue,
 } from "react-native";
 import { formatHour, formatTemp, isHourDay } from "../utils/formatters";
 import { getWeatherEmoji } from "../utils/weatherCodes";
@@ -124,11 +125,11 @@ export default function HourlySlider({ hours, unit }: Props) {
 
         {/* Orange filled portion */}
         <View
-          style={[styles.trackFill, { width: `${activePercent}%` as any }]}
+          style={[styles.trackFill, { width: `${activePercent}%` as DimensionValue }]}
         />
 
         {/* Thumb circle at current position */}
-        <View style={[styles.thumbWrap, { left: `${activePercent}%` as any }]}>
+        <View style={[styles.thumbWrap, { left: `${activePercent}%` as DimensionValue }]}>
           <View style={styles.thumb} />
         </View>
       </View>

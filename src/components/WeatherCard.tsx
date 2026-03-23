@@ -70,7 +70,7 @@ export default function WeatherCard({
         </View>
         <View style={styles.cardWindRow}>
           <MaterialCommunityIcons name="weather-windy" size={15} color="rgba(255,255,255,0.6)" />
-          <Text style={styles.cardWind}> {Math.round(windspeed)} km/h</Text>
+          <Text style={styles.cardWind}> {unit === 'F' ? `${Math.round(windspeed * 0.621371)} mph` : `${Math.round(windspeed)} km/h`}</Text>
         </View>
         <Text style={styles.cardTime}>{formatCityTime(timezone)}</Text>
       </LinearGradient>

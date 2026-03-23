@@ -9,16 +9,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
 import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
 import { useWeather } from '../hooks/useWeather';
 import { useCityPhoto } from '../hooks/useCityPhoto';
 import { useSavedCitiesStore } from '../store/savedCitiesStore';
 import { useSettingsStore } from '../store/settingsStore';
-import { getWeatherEmoji } from '../utils/weatherCodes';
-import { formatTemp, getHourlySlice } from '../utils/formatters';
-import HourlySlider from '../components/HourlySlider';
+import { getHourlySlice } from '../utils/formatters';
 import WeatherCard from '../components/WeatherCard';
+import WeatherDisplay from '../components/WeatherDisplay';
 import { dark, light, ORANGE } from '../theme/colors';
 import { getDynamicGradient, getFallbackGradient } from '../utils/dynamicTheme';
 import { SearchStackParamList } from '../navigation/navigationTypes';
@@ -37,7 +35,7 @@ export default function CityDetailScreen() {
   const { addCity, removeCity, isSaved } = useSavedCitiesStore();
   const saved = isSaved(city.id);
 
-  const { data: weather, isLoading, error } = useWeather(city.latitude, city.longitude);
+  const { data: weather, isLoading, error, refetch } = useWeather(city.latitude, city.longitude);
   const { data: cityPhotoUrl } = useCityPhoto(city.name, city.latitude, city.longitude);
   const photoUrl = cityPhotoUrl ?? null;
 
@@ -66,6 +64,9 @@ export default function CityDetailScreen() {
         <StatusBar style="light" />
         <View style={styles.centered}>
           <Text style={styles.errorText}>⚠️ Could not load weather data.</Text>
+          <TouchableOpacity onPress={() => refetch()} style={styles.retryBtn}>
+            <Text style={styles.retryText}>Try Again</Text>
+          </TouchableOpacity>
         </View>
       </LinearGradient>
     );
@@ -108,54 +109,14 @@ export default function CityDetailScreen() {
             dynamicGradient={dynamicGradient}
           />
 
-          {/* ── Hourly Forecast (glass slider) ── */}
-          <View style={styles.hourlySection}>
-            <Text style={styles.hourlyLabel}>HOURLY FORECAST</Text>
-            <HourlySlider hours={hourlySlice.slice(0, 12)} unit={unit} />
-          </View>
-
-          {/* ── 7-Day Forecast (swipeable pills) ── */}
-          <View style={styles.forecastSection}>
-            <Text style={[styles.forecastLabel, { color: theme.textSecondary }]}>7-DAY FORECAST</Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.pillsRow}
-            >
-              {daily.time.map((dateString, index) => {
-                const isToday = index === 0;
-                const dayNum = parseInt(dateString.split('-')[2], 10);
-                const date = new Date(dateString + 'T12:00:00');
-                const weekday = isToday
-                  ? 'TODAY'
-                  : date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
-                const rain = daily.precipitation_probability_max[index];
-                return (
-                  <View key={dateString} style={styles.dayPill}>
-                    <BlurView intensity={28} tint="dark" style={StyleSheet.absoluteFillObject} />
-                    <View
-                      style={[styles.pillBorder, isToday && styles.pillBorderToday]}
-                      pointerEvents="none"
-                    />
-                    <Text style={[styles.pillWeekday, isToday && styles.pillAccent]}>{weekday}</Text>
-                    <Text style={[styles.pillDate, isToday && styles.pillAccent]}>{dayNum}</Text>
-                    <Text style={styles.pillEmoji}>{getWeatherEmoji(daily.weathercode[index])}</Text>
-                    <Text style={styles.pillMaxTemp}>{formatTemp(daily.temperature_2m_max[index], unit)}</Text>
-                    <Text style={styles.pillMinTemp}>{formatTemp(daily.temperature_2m_min[index], unit)}</Text>
-                    {rain > 0 && <Text style={styles.pillRain}>💧{rain}%</Text>}
-                  </View>
-                );
-              })}
-            </ScrollView>
-          </View>
+          {/* ── Hourly + 7-Day Forecast ── */}
+          <WeatherDisplay hourlySlice={hourlySlice} daily={daily} unit={unit} theme={theme} />
 
         </ScrollView>
       </SafeAreaView>
     </LinearGradient>
   );
 }
-
-const CARD_RADIUS = 24;
 
 const TEXT_SHADOW = {
   textShadowColor: 'rgba(0,0,0,0.55)',
@@ -183,134 +144,18 @@ const styles = StyleSheet.create({
   saveBtn: { padding: 4 },
   saveBtnText: { fontSize: 16, fontWeight: '600' },
 
-  // ── Weather Card ───────────────────────────────────────────
-  weatherCard: {
-    height: 300,
-    borderRadius: CARD_RADIUS,
-    overflow: 'hidden',
-    marginBottom: 20,
-  },
-  emojiWrap: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 90,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  weatherEmoji: {
-    fontSize: 100,
-  },
-  cardOverlay: {
-    flex: 1,
-    padding: 24,
-    justifyContent: 'flex-end',
-  },
-  cardCity: {
-    position: 'absolute',
-    top: 24,
-    left: 24,
-    right: 24,
-    fontSize: 13,
-    color: 'rgba(255,255,255,0.85)',
-    fontWeight: '700',
-    letterSpacing: 1.5,
-    textTransform: 'uppercase',
-    ...TEXT_SHADOW,
-  },
-  cardTemp: {
-    fontSize: 76,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    lineHeight: 84,
-  },
-  cardConditionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 4,
-    marginBottom: 10,
-    gap: 7,
-  },
-  cardCondition: { fontSize: 18, color: 'rgba(255,255,255,0.88)', fontWeight: '500' },
-  cardWindRow: { flexDirection: 'row', alignItems: 'center' },
-  cardWind: { fontSize: 14, color: 'rgba(255,255,255,0.6)' },
-  cardTime: {
-    position: 'absolute',
-    bottom: 24,
-    right: 24,
-    fontSize: 13,
-    fontWeight: '500',
-    color: 'rgba(255,255,255,0.55)',
-  },
-
-  // ── Hourly ─────────────────────────────────────────────────
-  hourlySection: { marginBottom: 4 },
-  hourlyLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.8,
-    color: 'rgba(255,255,255,0.5)',
-    marginBottom: 12,
-    marginLeft: 4,
-    ...TEXT_SHADOW,
-  },
-
-  // ── 7-Day Forecast Pills ───────────────────────────────────
-  forecastSection: { marginBottom: 14 },
-  forecastLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.5,
-    marginBottom: 12,
-    marginLeft: 4,
-    textTransform: 'uppercase',
-    ...TEXT_SHADOW,
-  },
-  pillsRow: { gap: 8, paddingHorizontal: 2, paddingBottom: 4 },
-  dayPill: {
-    width: 82,
-    borderRadius: 28,
-    overflow: 'hidden',
-    paddingVertical: 16,
-    paddingHorizontal: 6,
-    alignItems: 'center',
-    gap: 5,
-  },
-  pillBorder: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: 28,
+  // ── Retry ──────────────────────────────────────────────────
+  retryBtn: {
+    marginTop: 20,
+    paddingVertical: 10,
+    paddingHorizontal: 28,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
+    borderColor: ORANGE,
   },
-  pillBorderToday: { borderColor: 'rgba(255,101,0,0.55)' },
-  pillAccent: { color: ORANGE },
-  pillWeekday: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    color: 'rgba(255,255,255,0.5)',
-  },
-  pillDate: {
-    fontFamily: 'Nunito_800ExtraBold',
+  retryText: {
     fontSize: 15,
-    color: '#FFFFFF',
-    lineHeight: 18,
-  },
-  pillEmoji: { fontSize: 26, lineHeight: 32 },
-  pillMaxTemp: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 22,
-    color: '#FFFFFF',
-  },
-  pillMinTemp: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 13,
-    color: 'rgba(255,255,255,0.45)',
-  },
-  pillRain: {
-    fontSize: 10,
-    color: 'rgba(255,255,255,0.55)',
-    marginTop: 1,
+    fontWeight: '600',
+    color: ORANGE,
   },
 });

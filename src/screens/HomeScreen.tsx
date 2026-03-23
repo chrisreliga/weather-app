@@ -1,24 +1,24 @@
+import { useState } from 'react';
 import {
   ActivityIndicator,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
-
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
 import { useLocation } from '../hooks/useLocation';
 import { useWeather } from '../hooks/useWeather';
 import { useCityName } from '../hooks/useCityName';
 import { useCityPhoto } from '../hooks/useCityPhoto';
 import { useSettingsStore } from '../store/settingsStore';
-import { getWeatherEmoji } from '../utils/weatherCodes';
-import { formatTemp, getHourlySlice } from '../utils/formatters';
-import HourlySlider from '../components/HourlySlider';
+import { getHourlySlice } from '../utils/formatters';
 import WeatherCard from '../components/WeatherCard';
+import WeatherDisplay from '../components/WeatherDisplay';
 import { dark, light, ORANGE } from '../theme/colors';
 import { getDynamicGradient, getFallbackGradient } from '../utils/dynamicTheme';
 
@@ -28,11 +28,19 @@ export default function HomeScreen() {
   const theme = isDarkMode ? dark : light;
 
   const { latitude, longitude, loading: locationLoading, error: locationError } = useLocation();
-  const { data: weather, isLoading: weatherLoading, error: weatherError } = useWeather(latitude, longitude);
+  const { data: weather, isLoading: weatherLoading, error: weatherError, refetch } = useWeather(latitude, longitude);
 
   const { cityName, regionName } = useCityName(latitude, longitude);
   const { data: cityPhotoUrl } = useCityPhoto(cityName, latitude, longitude);
   const photoUrl = cityPhotoUrl ?? null;
+
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const onRefresh = async () => {
+    setIsRefreshing(true);
+    await refetch();
+    setIsRefreshing(false);
+  };
 
   // ── Loading ───────────────────────────────────────────────
   if (locationLoading || weatherLoading) {
@@ -58,6 +66,11 @@ export default function HomeScreen() {
           <Text style={styles.errorText}>
             {locationError ? `📍 ${locationError}` : '⚠️ Could not load weather data.'}
           </Text>
+          {weatherError && (
+            <TouchableOpacity onPress={() => refetch()} style={styles.retryBtn}>
+              <Text style={styles.retryText}>Try Again</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </LinearGradient>
     );
@@ -73,8 +86,13 @@ export default function HomeScreen() {
     <LinearGradient colors={dynamicGradient} style={styles.gradient}>
       <StatusBar style="light" />
       <SafeAreaView style={styles.safe} edges={['top']}>
-        <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={ORANGE} />
+          }
+        >
           {/* ── Widget 1: Current Weather Card ── */}
           <WeatherCard
             cityDisplayName={`${cityName ?? 'Your Location'}${regionName ? `, ${regionName}` : ''}`}
@@ -88,46 +106,8 @@ export default function HomeScreen() {
             dynamicGradient={dynamicGradient}
           />
 
-          {/* ── Hourly Forecast (glass slider) ── */}
-          <View style={styles.hourlySection}>
-            <Text style={styles.hourlyLabel}>HOURLY FORECAST</Text>
-            <HourlySlider hours={hourlySlice.slice(0, 12)} unit={unit} />
-          </View>
-
-          {/* ── 7-Day Forecast (swipeable pills) ── */}
-          <View style={styles.forecastSection}>
-            <Text style={[styles.forecastLabel, { color: theme.textSecondary }]}>7-DAY FORECAST</Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.pillsRow}
-            >
-              {daily.time.map((dateString, index) => {
-                const isToday = index === 0;
-                const dayNum = parseInt(dateString.split('-')[2], 10);
-                const date = new Date(dateString + 'T12:00:00');
-                const weekday = isToday
-                  ? 'TODAY'
-                  : date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
-                const rain = daily.precipitation_probability_max[index];
-                return (
-                  <View key={dateString} style={styles.dayPill}>
-                    <BlurView intensity={28} tint="dark" style={StyleSheet.absoluteFillObject} />
-                    <View
-                      style={[styles.pillBorder, isToday && styles.pillBorderToday]}
-                      pointerEvents="none"
-                    />
-                    <Text style={[styles.pillWeekday, isToday && styles.pillAccent]}>{weekday}</Text>
-                    <Text style={[styles.pillDate, isToday && styles.pillAccent]}>{dayNum}</Text>
-                    <Text style={styles.pillEmoji}>{getWeatherEmoji(daily.weathercode[index])}</Text>
-                    <Text style={styles.pillMaxTemp}>{formatTemp(daily.temperature_2m_max[index], unit)}</Text>
-                    <Text style={styles.pillMinTemp}>{formatTemp(daily.temperature_2m_min[index], unit)}</Text>
-                    {rain > 0 && <Text style={styles.pillRain}>💧{rain}%</Text>}
-                  </View>
-                );
-              })}
-            </ScrollView>
-          </View>
+          {/* ── Hourly + 7-Day Forecast ── */}
+          <WeatherDisplay hourlySlice={hourlySlice} daily={daily} unit={unit} theme={theme} />
 
         </ScrollView>
       </SafeAreaView>
@@ -135,9 +115,6 @@ export default function HomeScreen() {
   );
 }
 
-const CARD_RADIUS = 24;
-
-// Text shadow applied to all hourly text — ensures readability on any gradient color
 const TEXT_SHADOW = {
   textShadowColor: 'rgba(0,0,0,0.55)',
   textShadowOffset: { width: 0, height: 1 },
@@ -151,147 +128,17 @@ const styles = StyleSheet.create({
   loadingText: { marginTop: 14, fontSize: 16, color: 'rgba(255,255,255,0.7)', ...TEXT_SHADOW },
   errorText: { fontSize: 16, color: 'rgba(255,255,255,0.8)', textAlign: 'center', ...TEXT_SHADOW },
   scroll: { padding: 16, paddingBottom: 100 },
-
-  // ── Weather Card ──────────────────────────────────────────
-  weatherCard: {
-    height: 300,
-    borderRadius: CARD_RADIUS,
-    overflow: 'hidden',
-    marginBottom: 20,
-  },
-  emojiWrap: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 90,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  weatherEmoji: {
-    fontSize: 100,
-  },
-  cardOverlay: {
-    flex: 1,
-    padding: 24,
-    justifyContent: 'flex-end',
-  },
-  cardCity: {
-    position: 'absolute',
-    top: 24,
-    left: 24,
-    right: 24,
-    fontSize: 13,
-    color: 'rgba(255,255,255,0.85)',
-    fontWeight: '700',
-    letterSpacing: 1.5,
-    textTransform: 'uppercase',
-    ...TEXT_SHADOW,
-  },
-  cardTemp: {
-    fontSize: 76,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    lineHeight: 84,
-  },
-  cardConditionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 4,
-    marginBottom: 10,
-    gap: 7,
-  },
-  cardCondition: {
-    fontSize: 18,
-    color: 'rgba(255,255,255,0.88)',
-    fontWeight: '500',
-  },
-  cardWindRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  cardWind: {
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.6)',
-  },
-  cardTime: {
-    position: 'absolute',
-    bottom: 24,
-    right: 24,
-    fontSize: 13,
-    fontWeight: '500',
-    color: 'rgba(255,255,255,0.55)',
-  },
-
-  // ── Hourly ────────────────────────────────────────────────
-  hourlySection: {
-    marginBottom: 4,
-  },
-  hourlyLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.8,
-    color: 'rgba(255,255,255,0.5)',
-    marginBottom: 12,
-    marginLeft: 4,
-    ...TEXT_SHADOW,
-  },
-
-  // ── 7-Day Forecast Pills ───────────────────────────────────
-  forecastSection: { marginBottom: 14 },
-  forecastLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.5,
-    marginBottom: 12,
-    marginLeft: 4,
-    textTransform: 'uppercase',
-    ...TEXT_SHADOW,
-  },
-  pillsRow: { gap: 8, paddingHorizontal: 2, paddingBottom: 4 },
-  dayPill: {
-    width: 82,
-    borderRadius: 28,
-    overflow: 'hidden',
-    paddingVertical: 16,
-    paddingHorizontal: 6,
-    alignItems: 'center',
-    gap: 5,
-  },
-  pillBorder: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: 28,
+  retryBtn: {
+    marginTop: 20,
+    paddingVertical: 10,
+    paddingHorizontal: 28,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
+    borderColor: ORANGE,
   },
-  pillBorderToday: { borderColor: `rgba(255,101,0,0.55)` },
-  pillAccent: { color: ORANGE },
-  pillWeekday: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    color: 'rgba(255,255,255,0.5)',
-  },
-  pillDate: {
-    fontFamily: 'Nunito_800ExtraBold',
+  retryText: {
     fontSize: 15,
-    color: '#FFFFFF',
-    lineHeight: 18,
-  },
-  pillEmoji: { fontSize: 26, lineHeight: 32 },
-  pillMaxTemp: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 22,
-    color: '#FFFFFF',
-  },
-  pillMinTemp: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 13,
-    color: 'rgba(255,255,255,0.45)',
-  },
-  pillRain: {
-    fontSize: 10,
-    color: 'rgba(255,255,255,0.55)',
-    marginTop: 1,
+    fontWeight: '600',
+    color: ORANGE,
   },
 });
