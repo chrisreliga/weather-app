@@ -34,8 +34,7 @@ export default function SearchScreen() {
   const [results, setResults] = useState<GeocodingResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
-  // Debounced live search — waits 300ms after the user stops typing before hitting the API.
-  // This prevents firing a request on every single keystroke.
+  // Debounce search — waits 300ms after typing stops before hitting the API
   useEffect(() => {
     if (!query.trim()) {
       setResults([]);
@@ -54,8 +53,7 @@ export default function SearchScreen() {
       }
     }, 300);
 
-    // Cleanup: if the user types again before 300ms, cancel the previous timer
-    return () => clearTimeout(timer);
+    return () => clearTimeout(timer); // cancel if user types again before 300ms
   }, [query]);
 
   const handleSelect = (city: GeocodingResult) => {
@@ -73,7 +71,6 @@ export default function SearchScreen() {
       <SafeAreaView style={styles.safe} edges={['top']}>
 
         {/* ── Search Input Area ── */}
-        {/* zIndex ensures the dropdown floats above the saved cities list */}
         <View style={styles.searchWrapper}>
           <View style={[styles.inputRow, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <Text style={styles.searchIcon}>🔍</Text>

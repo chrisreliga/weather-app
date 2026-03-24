@@ -13,12 +13,8 @@ import { useSettingsStore } from '../store/settingsStore';
 import { dark, light, ORANGE } from '../theme/colors';
 import { HomeStackParamList, SearchStackParamList, RootTabParamList } from './navigationTypes';
 
-// A "Stack" navigator lets you push screens on top of each other.
-// We use one for the Search tab so CityDetail can slide in over Search.
 const HomeStack = createNativeStackNavigator<HomeStackParamList>();
 const SearchStack = createNativeStackNavigator<SearchStackParamList>();
-
-// A "Tab" navigator renders the bottom tab bar.
 const Tab = createBottomTabNavigator<RootTabParamList>();
 
 function HomeStackNavigator() {
@@ -40,9 +36,7 @@ function SearchStackNavigator() {
   );
 }
 
-// NavigationContainer is the root wrapper — every app using React Navigation needs this.
 export default function AppNavigator() {
-  // Read dark mode from the store so the tab bar updates when the user toggles it
   const isDarkMode = useSettingsStore((state) => state.isDarkMode);
   const theme = isDarkMode ? dark : light;
 
@@ -52,7 +46,6 @@ export default function AppNavigator() {
         screenOptions={({ route }) => ({
           headerShown: false,
 
-          // Tab bar icon — Ionicons gives us clean native-looking icons
           tabBarIcon: ({ focused, color, size }) => {
             let iconName: keyof typeof Ionicons.glyphMap;
 
@@ -67,11 +60,9 @@ export default function AppNavigator() {
             return <Ionicons name={iconName} size={size} color={color} />;
           },
 
-          // Active tab uses our orange accent; inactive uses the muted theme grey
           tabBarActiveTintColor: ORANGE,
           tabBarInactiveTintColor: theme.inactive,
 
-          // Floating transparent tab bar with heavy blur behind it
           tabBarStyle: {
             position: 'absolute',
             backgroundColor: 'transparent',

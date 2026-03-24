@@ -1,27 +1,9 @@
-// ─────────────────────────────────────────────────────────────
-// Unsplash Photo API
-//
-// Fetches a city photo to use as the background of the weather card.
-//
-// SETUP: Replace 'YOUR_KEY_HERE' with your Access Key from:
-//   https://unsplash.com/developers → Your apps → New Application
-//
-// Free tier: 50 requests/hour — plenty for a weather app.
-// ─────────────────────────────────────────────────────────────
-
 const UNSPLASH_ACCESS_KEY = process.env.EXPO_PUBLIC_UNSPLASH_ACCESS_KEY ?? '';
 
-// ─────────────────────────────────────────────────────────────
-// Nominatim: nearest major city lookup
-//
-// When a small city has < 15 Unsplash results we use Nominatim to
-// find the nearest high-importance city within ~150 km, then fetch
-// that city's photo instead. This gives Pleasant Hill → SF, Mesa → Phoenix.
-//
-// Two-step approach:
-//   1. Reverse geocode to get the state/region name
-//   2. Search for cities in that state sorted by importance (OSM default)
-// ─────────────────────────────────────────────────────────────
+// When a small city returns < 15 Unsplash results, fall back to the nearest
+// major city via Nominatim (e.g. Pleasant Hill → SF, Mesa → Phoenix).
+// Two-step: reverse geocode to get the state, then search for the most
+// prominent city in that region by OSM importance score.
 const NOMINATIM_UA = 'WeatherDashboardApp/1.0';
 
 async function fetchNearestMajorCityName(
@@ -113,17 +95,9 @@ export async function fetchCityPhoto(
   }
 }
 
-// ─────────────────────────────────────────────────────────────
-// Weather condition photo fallback
-//
-// Used when no city photo is available (small cities).
-// Maps the current weather + time of day to a curated search query
-// so the card always gets a real, full-bleed atmospheric photo.
-// ─────────────────────────────────────────────────────────────
-
-// Queries are tightly scoped to sky and atmosphere only — no terrain, no geography.
-// "aerial" and "sky" bias Unsplash toward pure overhead shots so the image
-// works as a universal background regardless of what city is being shown.
+// Fallback when no city photo is available — maps weather + time of day to a
+// curated Unsplash query. Queries are sky/atmosphere-only so results work as a
+// universal background regardless of location.
 const WEATHER_QUERIES: Record<string, string> = {
   clear_day:          'clear blue sky sunshine aerial abstract',
   clear_night:        'starry night sky cosmos dark stars',

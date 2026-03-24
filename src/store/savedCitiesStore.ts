@@ -10,8 +10,6 @@ interface SavedCitiesStore {
   isSaved: (id: number) => boolean;
 }
 
-// Same persist pattern as settingsStore — saved cities survive app restarts.
-// The "get" parameter lets actions read the current state (used in isSaved).
 export const useSavedCitiesStore = create<SavedCitiesStore>()(
   persist(
     (set, get) => ({

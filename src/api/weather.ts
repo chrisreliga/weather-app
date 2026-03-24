@@ -1,24 +1,14 @@
 import { WeatherResponse, TemperatureUnit } from "../types/weather";
 
-// The base URL for the Open-Meteo weather API.
 const WEATHER_BASE_URL = "https://api.open-meteo.com/v1";
 
-// fetchWeather takes a latitude/longitude pair and returns the full weather response.
-//
-// "unit" defaults to 'C' if not provided — the "= 'C'" is a default parameter.
 export async function fetchWeather(
   latitude: number,
   longitude: number,
   unit: TemperatureUnit = "C",
 ): Promise<WeatherResponse> {
-  // Open-Meteo uses "celsius" or "fahrenheit" as the parameter value.
   const temperatureUnit = unit === "C" ? "celsius" : "fahrenheit";
 
-  // We request several fields in one call:
-  // - current_weather: the "right now" conditions
-  // - hourly: hour-by-hour temperature, weather code, and rain chance (168 hours = 7 days)
-  // - daily: 7-day forecast fields (max/min temp, weather code, rain chance)
-  // - timezone=auto: uses the correct timezone for the given coordinates
   const url =
     `${WEATHER_BASE_URL}/forecast` +
     `?latitude=${latitude}` +

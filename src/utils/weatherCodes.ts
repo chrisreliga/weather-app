@@ -1,8 +1,6 @@
 import { WeatherCode } from '../types/weather';
 
-// Maps WMO weather codes to MaterialCommunityIcons names and readable labels.
-// We store separate day/night icons so a clear sky shows a sun during the day
-// and a moon at night — the API's is_day flag tells us which to use.
+// Separate day/night icons so clear sky shows sun vs moon based on is_day
 const weatherCodeMap: Record<number, { label: string; dayIcon: string; nightIcon: string }> = {
   0:  { label: 'Clear sky',      dayIcon: 'weather-sunny',            nightIcon: 'weather-night' },
   1:  { label: 'Mainly clear',   dayIcon: 'weather-partly-cloudy',    nightIcon: 'weather-night-partly-cloudy' },
@@ -27,8 +25,6 @@ const weatherCodeMap: Record<number, { label: string; dayIcon: string; nightIcon
   99: { label: 'Thunderstorm',   dayIcon: 'weather-lightning-rainy',  nightIcon: 'weather-lightning-rainy' },
 };
 
-// Maps weather codes to large native emoji for the no-photo card fallback.
-// iOS renders emoji with 3D depth at large sizes — no assets needed.
 export function getWeatherEmoji(code: number, isDay: 0 | 1 = 1): string {
   if (code === 0)  return isDay ? '☀️' : '🌙';
   if (code <= 2)   return isDay ? '⛅' : '🌤️';
@@ -42,7 +38,7 @@ export function getWeatherEmoji(code: number, isDay: 0 | 1 = 1): string {
   return '⛈️';
 }
 
-// isDay defaults to 1 (daytime) — safe for daily forecasts where we don't have per-row is_day
+// isDay defaults to 1 — daily forecasts don't have a per-row is_day value
 export function getWeatherInfo(code: WeatherCode, isDay: 0 | 1 = 1): { label: string; icon: string } {
   const entry = weatherCodeMap[code] ?? {
     label: 'Unknown',

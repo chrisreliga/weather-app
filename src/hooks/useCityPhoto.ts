@@ -1,9 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchCityPhoto } from '../api/unsplash';
 
-// Fetches a city photo URL from Unsplash for a given city name.
-// Uses TanStack Query so the photo is cached — switching tabs and coming back
-// won't re-fetch the same photo.
+// Photo results are cached for 1hr (staleTime) and kept for 24hr (gcTime)
 export function useCityPhoto(
   cityName: string | null,
   lat?: number | null,

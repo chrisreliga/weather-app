@@ -25,7 +25,6 @@ export default function SettingsScreen() {
             <Text style={styles.rowIcon}>🌙</Text>
             <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>Dark Mode</Text>
           </View>
-          {/* Switch is the native iOS/Android toggle component */}
           <Switch
             value={isDarkMode}
             onValueChange={toggleDarkMode}
@@ -43,7 +42,6 @@ export default function SettingsScreen() {
             <Text style={styles.rowIcon}>🌡️</Text>
             <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>Temperature</Text>
           </View>
-          {/* Segmented toggle — two buttons, the active one gets the orange fill */}
           <View style={[styles.segmented, { backgroundColor: isDarkMode ? '#2a2a2a' : '#e0e0e0' }]}>
             <TouchableOpacity
               style={[styles.segmentBtn, unit === 'C' && { backgroundColor: ORANGE }]}

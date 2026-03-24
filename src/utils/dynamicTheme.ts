@@ -1,17 +1,7 @@
 import { WeatherCode } from '../types/weather';
 
-// ─────────────────────────────────────────────────────────────
-// Dynamic Gradient System
-//
 // Maps time of day + weather condition → a 3-color gradient array.
 // Used as the full-screen background on Home and City Detail.
-//
-// Rules:
-//   - No pure #000000 or #FFFFFF — every color has visible hue
-//   - Always 3 stops for smooth depth
-//   - Mood should feel emotionally appropriate (stormy feels heavy,
-//     clear morning feels crisp and bright, sunset feels warm)
-// ─────────────────────────────────────────────────────────────
 
 type TimePeriod = 'night' | 'dawn' | 'morning' | 'midday' | 'afternoon' | 'sunset' | 'evening';
 type WeatherMood = 'clear' | 'partlyCloudy' | 'cloudy' | 'foggy' | 'rainy' | 'snowy' | 'stormy';
@@ -39,14 +29,8 @@ function getTimePeriod(timeString: string): TimePeriod {
   return 'evening';
 }
 
-// Every combination of time × weather has a handcrafted 3-color palette.
-// Colors go top → bottom of the screen.
-//
-// Design principles:
-//   - Dark at the top (overhead sky is always deeper), lighter toward horizon
-//   - Stay within a narrow hue family — no cross-family jumps (purple→orange)
-//   - Lower saturation than typical app gradients — feel like film photography
-//   - Weather variants desaturate/darken from their clear-sky counterpart
+// Handcrafted palettes for every time × weather combination, top → bottom of screen.
+// Dark at top (sky is deeper overhead), lighter toward the horizon.
 const gradients: Record<TimePeriod, Record<WeatherMood, readonly [string, string, string]>> = {
   night: {
     clear:        ['#060818', '#0b1232', '#121e50'], // near-black → deep navy
@@ -113,13 +97,7 @@ const gradients: Record<TimePeriod, Record<WeatherMood, readonly [string, string
   },
 };
 
-// ── Main Export ────────────────────────────────────────────────────────────
-//
-// Call this with the current weather data from the API.
-// Returns a 3-color tuple ready to pass directly to <LinearGradient colors={...} />
-//
-// is_day: 0 | 1 — Open-Meteo tells us if the sun is actually up at that location.
-//   This matters because at high latitudes, 4pm in December can be pitch dark.
+// is_day overrides time-based period — handles edge cases like polar winters
 export function getDynamicGradient(
   weatherCode: WeatherCode,
   timeString: string,
@@ -130,8 +108,7 @@ export function getDynamicGradient(
   return gradients[period][mood];
 }
 
-// Used on loading/error screens where we don't have weather data yet.
-// Falls back to the device's current clock time with a clear-sky mood.
+// Used on loading/error screens before weather data is available
 export function getFallbackGradient(): readonly [string, string, string] {
   const hour = new Date().getHours();
   const pad = (n: number) => String(n).padStart(2, '0');

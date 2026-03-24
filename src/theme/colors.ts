@@ -1,7 +1,4 @@
-// Central design system for the app.
-// Every screen pulls colors from here — change one value, it updates everywhere.
-
-export const ORANGE = '#FF6500'; // vibrant/futuristic accent
+export const ORANGE = '#FF6500';
 
 // Dark mode palette (default)
 export const dark = {
@@ -29,5 +26,4 @@ export const light = {
   inactive: '#BBBBBB',
 };
 
-// TypeScript type for the theme shape — screens use this to stay type-safe
 export type AppTheme = typeof dark;
